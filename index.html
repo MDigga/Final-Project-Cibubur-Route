@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Cibubur Route — Navigasi Tujuan Mall Cibubur</title>
+
+  <!-- Tipografi UI + Monospace untuk angka jarak & koordinat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Leaflet 1.9.4 (Peta 2D OpenStreetMap gratis, ringan & mudah dipelajari) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+    defer
+  ></script>
+
+  <!-- Gaya aplikasi -->
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Modul aplikasi -->
+  <script src="js/algorithms.js" defer></script>
+  <script src="js/routing.js" defer></script>
+  <script src="js/map2d.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="workspace-shell">
+    <!-- PETA 2D PENUH LAYAR -->
+    <main class="map-stage" aria-label="Peta navigasi mall Cibubur">
+      <div id="map"></div>
+    </main>
+
+    <!-- BARIS ATAS MENGAMBANG: BRAND + 5 TITIK MALL CIBUBUR + AKSI CEPAT -->
+    <header class="top-dock" aria-label="Bilah pilihan mall Cibubur">
+      <div class="top-dock__brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+          </svg>
+        </div>
+        <div>
+          <h1>Cibubur Route</h1>
+          <span class="brand-sub">Mall - Mall Cibubur</span>
+        </div>
+      </div>
+
+      <!-- 5 Mall Cibubur sebagai chip interaktif horizontal -->
+      <ul id="mall-catalog-list" class="mall-strip" aria-label="Pilih dari 5 mall di Cibubur">
+        <!-- Diisi dinamis oleh app.js -->
+      </ul>
+
+      <div class="top-dock__actions">
+        <div class="click-mode-group" role="group" aria-label="Aksi saat klik titik mall">
+          <button class="mode-btn active" type="button" data-click-mode="auto" title="Klik pertama jadi Awal, selanjutnya Tujuan">Auto</button>
+          <button class="mode-btn" type="button" data-click-mode="start" title="Klik titik untuk dijadikan Titik Awal">Awal</button>
+          <button class="mode-btn" type="button" data-click-mode="destination" title="Klik titik untuk menambah/hapus Tujuan">+Tujuan</button>
+        </div>
+        <button id="btn-load-demo" class="btn-top btn-top--accent" type="button">Zig-Zag</button>
+        <button id="btn-fit-route" class="btn-top" type="button" title="Zoom ke semua mall">Fokus</button>
+        <button id="btn-clear-all" class="btn-top btn-top--danger" type="button" aria-label="Reset pilihan mall">Reset</button>
+        <button id="btn-open-guide" class="btn-top" type="button" aria-label="Buka panduan algoritma">Algoritma</button>
+      </div>
+    </header>
+
+    <!-- TOMBOL BUKA PANEL DI LAYAR KECIL -->
+    <button id="btn-toggle-sidebar" class="floating-toggle-sidebar" type="button" aria-label="Tampilkan atau sembunyikan panel rute">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+      <span>Detail Rute</span>
+    </button>
+
+    <!-- KARTU INSPEKTOR MENGAMBANG DI KANAN -->
+    <aside class="inspector-dock" id="sidebar" aria-label="Panel hasil dan kontrol rute">
+      <!-- HERO METRIK RINGKASAN (NAVY GELAP) -->
+      <section class="hero-metrics" id="results-section" aria-label="Ringkasan jarak dan waktu" aria-live="polite">
+        <div class="hero-metrics__top">
+          <span class="hero-kicker">Ringkasan Perjalanan</span>
+          <span id="active-mode-tag" class="mode-pill">Sesuai Urutan</span>
+        </div>
+
+        <div id="results-empty" class="hero-empty">
+          Pilih <strong>1 titik awal</strong> dan min. <strong>2 mall tujuan</strong> lewat bar atas atau titik di peta.
+        </div>
+
+        <div id="results-content" class="hidden">
+          <div class="hero-numbers">
+            <div class="hero-stat">
+              <span class="hero-stat__label">Total Jarak</span>
+              <strong id="total-distance">-</strong>
+            </div>
+            <div class="hero-stat">
+              <span class="hero-stat__label">Estimasi Waktu</span>
+              <strong id="total-duration">-</strong>
+            </div>
+          </div>
+          <div id="comparison-banner" class="comparison-banner"></div>
+        </div>
+      </section>
+
+      <!-- KONTROL MODE ALGORITMA & BASIS JARAK -->
+      <section class="dock-section">
+        <div class="control-stack">
+          <div class="control-group">
+            <span class="control-label" id="label-routing-mode">Mode Urutan Rute</span>
+            <div class="tab-switch" id="routing-mode-control" role="group" aria-labelledby="label-routing-mode">
+              <button class="seg-btn active" type="button" data-routing-mode="sequential">Sesuai Urutan</button>
+              <button class="seg-btn" type="button" data-routing-mode="greedy">Otomatis (Greedy)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label" id="label-distance-mode">Basis Jarak</span>
+            <div class="tab-switch" id="distance-mode-control" role="group" aria-labelledby="label-distance-mode">
+              <button class="seg-btn active" type="button" data-distance-mode="osrm">Jalan Raya (OSRM)</button>
+              <button class="seg-btn" type="button" data-distance-mode="haversine">Garis Lurus</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="api-status-banner" class="api-note hidden" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- BODY SCROLLABLE: DAFTAR PILIHAN + URUTAN + RINCIAN TIAP RUAS -->
+      <div class="dock-scroll">
+        <section class="dock-section">
+          <div class="section-head">
+            <h2 class="section-title">Urutan Input (<span id="points-count">0</span>/5)</h2>
+          </div>
+
+          <div id="validation-badge" class="inline-notice hidden" role="status">
+            Pilih minimal <strong>1 awal</strong> &amp; <strong>2 mall tujuan</strong>.
+          </div>
+
+          <div id="points-list" class="points-timeline"></div>
+        </section>
+
+        <section class="dock-section dock-section--last" id="breakdown-panel">
+          <div id="breakdown-empty" class="empty-note">
+            Rincian urutan kunjungan dan jarak tiap ruas akan tampil di sini.
+          </div>
+
+          <div id="breakdown-content" class="hidden">
+            <div class="result-sub">
+              <h3 class="sub-label">Urutan Kunjungan</h3>
+              <div id="visit-order-chain" class="visit-chain"></div>
+            </div>
+
+            <div class="result-sub">
+              <h3 class="sub-label">Jarak Tiap Ruas</h3>
+              <ol id="segments-list" class="segments-list"></ol>
+            </div>
+
+            <details class="decision-details" id="decision-details">
+              <summary>Langkah Keputusan Algoritma</summary>
+              <ol id="decision-log-list" class="decision-log"></ol>
+            </details>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- KAPSUL SIMULASI & LEGENDA DI KIRI BAWAH -->
+    <div class="bottom-left-hud">
+      <div class="map-legend" aria-label="Keterangan garis peta">
+        <span class="legend-item"><i class="dot dot-active" aria-hidden="true"></i> Rute</span>
+        <span class="legend-item"><i class="dot dot-ghost" aria-hidden="true"></i> Pembanding</span>
+        <span class="legend-item"><i class="dot dot-progress" aria-hidden="true"></i> Jejak Panah</span>
+      </div>
+
+      <div class="sim-bar" id="sim-bar" role="region" aria-label="Simulasi perjalanan panah">
+        <button id="btn-sim-play" class="btn-sim-primary" type="button" disabled>Mulai</button>
+        <button id="btn-sim-reset" class="btn-sim-icon" type="button" aria-label="Ulang simulasi dari awal" title="Ulang dari awal" disabled>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="1 4 1 10 7 10"></polyline>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+          </svg>
+        </button>
+        <div class="sim-track-wrap">
+          <div class="sim-progress-text" id="sim-progress-text">Simulasi siap</div>
+          <div class="sim-progress-track">
+            <div class="sim-progress-fill" id="sim-progress-fill"></div>
+          </div>
+        </div>
+        <label for="sim-speed" class="sr-only">Kecepatan simulasi</label>
+        <select id="sim-speed" class="sim-speed" title="Kecepatan simulasi">
+          <option value="1">1x</option>
+          <option value="2" selected>2x</option>
+          <option value="4">4x</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PENJELASAN ALGORITMA -->
+  <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="guide-title">Cara Kerja Aplikasi & Algoritma</h2>
+        <button id="btn-close-guide" class="btn-close-modal" type="button" aria-label="Tutup panduan">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-block">
+          <h3>Titik Tetap Mall di Cibubur</h3>
+          <p>
+            Aplikasi memuat 5 titik tetap mall di koridor Cibubur:
+            <strong>Cibubur Junction</strong>, <strong>Trans Studio Mall Cibubur</strong>,
+            <strong>Plaza Cibubur</strong>, <strong>Mal Ciputra Cibubur</strong>, dan
+            <strong>Living World Kota Wisata</strong>.
+          </p>
+        </div>
+        <div class="guide-block">
+          <h3>1. Sesuai Urutan (Sequential)</h3>
+          <p>
+            Titik tujuan dikunjungi berurutan persis seperti daftar yang Anda susun:
+            <code>Awal → Tujuan 1 → Tujuan 2 → ... → Tujuan N</code>.
+          </p>
+        </div>
+        <div class="guide-block">
+          <h3>2. Otomatis (Greedy / Nearest Neighbor)</h3>
+          <p>
+            Urutan input diabaikan. Dari posisi saat ini (dimulai dari Titik Awal), aplikasi selalu memilih
+            <strong>mall tujuan yang belum dikunjungi dengan jarak terdekat</strong>, lalu mengulanginya hingga semua tujuan selesai dikunjungi.
+          </p>
+          <pre><code>posisi = Titik Awal
+selama masih ada mall tujuan belum dikunjungi:
+  pilih mall tujuan dengan jarak terkecil dari posisi
+  pindah posisi ke mall tersebut</code></pre>
+        </div>
+        <div class="guide-block">
+          <h3>3. Basis Jarak (OSRM & Haversine)</h3>
+          <ul>
+            <li><strong>Jalan Raya (OSRM):</strong> Mengikuti jaringan jalan OpenStreetMap yang sebenarnya di Cibubur.</li>
+            <li><strong>Garis Lurus (Haversine):</strong> Menghitung jarak lengkung permukaan bumi langsung dari koordinat (<code>R = 6.371 km</code>).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
