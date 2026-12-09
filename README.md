@@ -63,17 +63,6 @@ Aplikasi tidak menggunakan klik peta acak; seluruh titik tujuan telah dipetakan 
 ---
 
 ## Penjelasan Singkat Algoritma
-
-### Rumus Haversine (`haversineDistanceKm`)
-Menghitung jarak permukaan bumi antara dua koordinat $(\text{lat}_1, \text{lng}_1)$ dan $(\text{lat}_2, \text{lng}_2)$ dengan $R = 6371\text{ km}$:
-
-$$
-a = \sin^2\left(\frac{\Delta \text{lat}}{2}\right) + \cos(\text{lat}_1)\cdot\cos(\text{lat}_2)\cdot\sin^2\left(\frac{\Delta \text{lng}}{2}\right)
-$$
-$$
-d = 2R \cdot \text{atan2}\left(\sqrt{a}, \sqrt{1-a}\right)
-$$
-
 ### Algoritma Greedy — Nearest Neighbor (`solveGreedy`)
 1. Tandai Titik Awal (`0`) sudah dikunjungi (`visited = {0}`), posisi saat ini `currentIdx = 0`.
 2. Selama belum semua mall tujuan dikunjungi:
@@ -81,5 +70,3 @@ $$
    - Pilih mall dengan nilai `distancesKm[currentIdx][candidateIdx]` paling kecil.
    - Tambahkan ke urutan kunjungan, tandai di `visited`, dan pindah ke mall tersebut.
 3. Hitung jarak tiap ruas dan total jarak seluruh perjalanan. Kompleksitas waktu: $O(n^2)$.
-# Final-Project-Cibubur-Route
-# Final-Project-Cibubur-Route
