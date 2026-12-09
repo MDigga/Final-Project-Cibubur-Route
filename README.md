@@ -1,4 +1,4 @@
-# RuteKita Cibubur — Aplikasi Navigasi Multi-Tujuan Mall Cibubur
+# Cibubur Route — Aplikasi Navigasi Mall Cibubur
 
 Aplikasi web navigasi multi-tujuan berbasis **Leaflet 2D + OpenStreetMap** yang dikhususkan untuk merutekan **5 titik tetap seluruh mall di kawasan Cibubur**. Aplikasi ini membandingkan rute **Sesuai Urutan** vs **Otomatis (Greedy Algorithm)**, mendukung perhitungan **Jalan Raya (OSRM)** maupun **Garis Lurus (Haversine)**, serta dilengkapi **simulasi panah bergerak yang meninggalkan jejak**.
 
