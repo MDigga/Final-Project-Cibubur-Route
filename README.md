@@ -1,12 +1,29 @@
 # Cibubur Route — Aplikasi Navigasi Mall Cibubur
 
-Aplikasi web navigasi multi-tujuan berbasis **Leaflet 2D + OpenStreetMap** yang dikhususkan untuk merutekan **5 titik tetap seluruh mall di kawasan Cibubur**. Aplikasi ini membandingkan rute **Sesuai Urutan** vs **Otomatis (Greedy Algorithm)**, mendukung perhitungan **Jalan Raya (OSRM)** maupun **Garis Lurus (Haversine)**, serta dilengkapi **simulasi panah bergerak yang meninggalkan jejak**.
+Aplikasi web navigasi multi-tujuan ala Grab / Gojek berbasis **Leaflet 2D + OpenStreetMap** untuk merutekan **5 titik tetap seluruh mall di koridor Cibubur**. Aplikasi ini membandingkan dua metode penentuan rute—**Sesuai Urutan** dan **Otomatis (Greedy Algorithm)**—menggunakan **Rute Jalan Nyata (OSRM)** maupun **Garis Lurus (Rumus Haversine)**, serta dilengkapi **simulasi animasi panah bergerak yang meninggalkan jejak**.
 
 ---
 
-## Daftar Titik Tetap (Mall di Cibubur)
+## Simulasi Video & Demo Interaktif
 
-Aplikasi tidak menggunakan klik peta acak; seluruh titik tujuan telah dipetakan secara tetap pada 5 mall di koridor Cibubur:
+> **Live Demo (GitHub Pages):** _Aktifkan GitHub Pages di repo Anda lalu tempel tautannya di sini, misal: `https://<username>.github.io/Final-Project-Cibubur-Route/`_
+
+### Video / Animasi Simulasi Aplikasi
+
+![Simulasi Interaktif RuteKita Cibubur](assets/demo-simulation.svg)
+
+> Animasi di atas memperlihatkan peralihan otomatis dari mode **Sesuai Urutan** (rute zig-zag) ke **Otomatis (Greedy Algorithm)** pada 5 titik tetap mall Cibubur beserta panah bergerak yang meninggalkan jejak emas.
+
+### Apa yang Ditampilkan dalam Simulasi Interaktif?
+1. **Pemilihan 1 Titik Awal (`A`) & >1 Mall Tujuan (`1, 2, ...`)** dari 5 dot tetap mall Cibubur di peta atau bar atas.
+2. **Perbandingan Real-Time** antara mode **Sesuai Urutan** vs **Otomatis (Greedy)** lengkap dengan garis rute biru (aktif) dan garis abu-abu putus-putus (pembanding).
+3. **Animasi Panah Berjejak** (tombol **Mulai** pada HUD kiri bawah) dengan kecepatan `1x`, `2x`, `4x` yang meninggalkan garis jejak emas dan titik breadcrumb di sepanjang rute.
+
+---
+
+## Daftar 5 Titik Tetap (Mall di Cibubur)
+
+Aplikasi memetakan seluruh titik tujuan secara tetap pada 5 mall utama di kawasan Cibubur (dot tidak digeser acak):
 
 | No | Nama Mall | Lokasi | Koordinat (`lat, lng`) |
 | :-: | :--- | :--- | :--- |
@@ -18,19 +35,13 @@ Aplikasi tidak menggunakan klik peta acak; seluruh titik tujuan telah dipetakan 
 
 ---
 
-## Fitur Utama
+## Alur Cara Kerja & Perbandingan Algoritma
 
-### 1. Pemilihan Dari Titik Mall Tetap
-- Seluruh 5 mall selalu tampil sebagai **titik (dot) permanen di peta Cibubur** dan di daftar panel kiri.
-- Pilih **1 Titik Awal (`A`)** dan **minimal 2 Mall Tujuan (`1, 2, ...`)** dengan cara mengklik dot mall langsung di peta atau memakai tombol `Awal` / `+ Tujuan` di daftar mall.
-- Tersedia tombol **Contoh Rute Zig-Zag** untuk langsung mendemonstrasikan perbandingan rute, serta tombol **▲ / ▼ / Hapus** untuk mengatur urutan.
+### 1. Mode Sesuai Urutan (`solveSequential`)
+Mengunjungi mall tujuan persis mengikuti urutan yang dipilih pengguna (`Awal → Tujuan 1 → Tujuan 2 → ...`).
 
-### 2. Dua Mode Rute (Fitur Wajib)
-1. **Sesuai Urutan (`solveSequential`)**
-   - Mengunjungi mall tujuan persis mengikuti urutan yang dipilih pengguna: `Awal → Tujuan 1 → Tujuan 2 → ...`
-2. **Otomatis / Greedy Algorithm (`solveGreedy`)**
-   - Mengabaikan urutan input pengguna.
-   - Mulai dari Titik Awal, di setiap langkah algoritma **selalu memilih mall tujuan yang belum dikunjungi dengan jarak terdekat**, lalu pindah ke mall tersebut dan mengulanginya hingga semua mall tujuan dikunjungi.
+### 2. Mode Otomatis / Greedy Algorithm (`solveGreedy`)
+Urutan input pengguna diabaikan. Dimulai dari **Titik Awal**, di setiap langkah algoritma selalu memilih **mall tujuan yang belum dikunjungi dengan jarak terdekat**, lalu pindah ke mall tersebut dan mengulanginya hingga seluruh mall tujuan dikunjungi.
 
 ### 3. Output Lengkap untuk Kedua Mode
 - **Garis rute di peta** (jalur aktif hijau + garis abu-abu putus-putus sebagai rute pembanding).
@@ -63,6 +74,17 @@ Aplikasi tidak menggunakan klik peta acak; seluruh titik tujuan telah dipetakan 
 ---
 
 ## Penjelasan Singkat Algoritma
+
+### Rumus Haversine (`haversineDistanceKm`)
+Menghitung jarak permukaan bumi antara dua koordinat $(\text{lat}_1, \text{lng}_1)$ dan $(\text{lat}_2, \text{lng}_2)$ dengan $R = 6371\text{ km}$:
+
+$$
+a = \sin^2\left(\frac{\Delta \text{lat}}{2}\right) + \cos(\text{lat}_1)\cdot\cos(\text{lat}_2)\cdot\sin^2\left(\frac{\Delta \text{lng}}{2}\right)
+$$
+$$
+d = 2R \cdot \text{atan2}\left(\sqrt{a}, \sqrt{1-a}\right)
+$$
+
 ### Algoritma Greedy — Nearest Neighbor (`solveGreedy`)
 1. Tandai Titik Awal (`0`) sudah dikunjungi (`visited = {0}`), posisi saat ini `currentIdx = 0`.
 2. Selama belum semua mall tujuan dikunjungi:
@@ -70,3 +92,6 @@ Aplikasi tidak menggunakan klik peta acak; seluruh titik tujuan telah dipetakan 
    - Pilih mall dengan nilai `distancesKm[currentIdx][candidateIdx]` paling kecil.
    - Tambahkan ke urutan kunjungan, tandai di `visited`, dan pindah ke mall tersebut.
 3. Hitung jarak tiap ruas dan total jarak seluruh perjalanan. Kompleksitas waktu: $O(n^2)$.
+
+## Video Demo Lengkap
+** [('Video/VideoInteraktif.mp4')] (./Video/VideoInteraktif.mp4)**
