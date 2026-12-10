@@ -3,11 +3,6 @@
 Aplikasi web navigasi multi-tujuan ala Grab / Gojek berbasis **Leaflet 2D + OpenStreetMap** untuk merutekan **5 titik tetap seluruh mall di koridor Cibubur**. Aplikasi ini membandingkan dua metode penentuan rute—**Sesuai Urutan** dan **Otomatis (Greedy Algorithm)**—menggunakan **Rute Jalan Nyata (OSRM)** maupun **Garis Lurus (Rumus Haversine)**, serta dilengkapi **simulasi animasi panah bergerak yang meninggalkan jejak**.
 
 ---
-
-## Simulasi Video & Demo Interaktif
-
-> **Live Demo (GitHub Pages):** _Aktifkan GitHub Pages di repo Anda lalu tempel tautannya di sini, misal: `https://<username>.github.io/Final-Project-Cibubur-Route/`_
-
 ### Video / Animasi Simulasi Aplikasi
 
 ![Simulasi Interaktif RuteKita Cibubur](Video/VideoInteraktif.mp4)
